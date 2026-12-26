@@ -3,57 +3,39 @@ function main() {
     throw new Error('No Unity Loader Script Loaded');
   }
 
-  var canvas = document.querySelector('#unity-canvas');
-  var backgroundImage = document.querySelector('#background-image');
-  var loadingBar = document.querySelector('#unity-loading-bar');
-  var loadingBarEmpty = document.querySelector('#unity-progress-bar-empty');
-  var loadingBarFull = document.querySelector('#unity-progress-bar-full');
+  const body = document.body;
+  const canvas = document.querySelector('#unity-canvas');
+  const backgroundImage = document.querySelector('#background-image');
+  const loadingBar = document.querySelector('#unity-loading-bar');
+  const loadingBarEmpty = document.querySelector('#unity-progress-bar-empty');
+  const loadingBarFull = document.querySelector('#unity-progress-bar-full');
+  const width = 607;
+  const height = 1080;
+
+  function scaleLoadingBar() {
+    const scale = Math.min(body.clientWidth / width, body.clientHeight / height);
+    loadingBarEmpty.style.transform = `scale(${Math.min(1, scale)})`;
+  }
 
   backgroundImage.style.display = 'block';
   loadingBar.style.display = 'block';
+  const loadingBarObserver = new ResizeObserver(scaleLoadingBar);
+  loadingBarObserver.observe(body);
+  scaleLoadingBar();
 
-  var handleResize = function () {
-    var height = 1080;
-    var width = 607;
-    var canvasToWindowRatio = height / window.innerHeight;
-
-    if (canvasToWindowRatio > width / window.innerWidth) {
-      width = Math.min(window.innerWidth * canvasToWindowRatio, width);
-      canvas.width = width;
-      canvas.style.width = `${width / canvasToWindowRatio}px`;
-      canvas.style.height = `${window.innerHeight}px`;
-    }
-    else {
-      canvasToWindowRatio = width / window.innerWidth;
-
-      height = Math.min(window.innerHeight * canvasToWindowRatio, height);
-      canvas.height = height;
-      canvas.style.width = `${window.innerWidth}px`;
-      canvas.style.height = `${height / canvasToWindowRatio}px`;
-    }
-    loadingBarEmpty.style.transform = `scale(${1 / canvasToWindowRatio})`;
-  };
-
-  var onProgress = function (progress) {
-    var gradient = `linear-gradient(to right, white 0%, ${100 * progress}%, transparent ${100 * progress}%)`;
-
+  function onProgress(progress) {
+    const gradient = `linear-gradient(to right, white 0%, ${100 * progress}%, transparent ${100 * progress}%)`;
     loadingBarFull.style.maskImage = gradient;
     loadingBarFull.style.webkitMaskImage = gradient;
-  };
+  }
 
-  var onSuccess = function () {
+  window.createUnityInstance(canvas, unityConfig, onProgress).then(function () {
     backgroundImage.style.display = 'none';
     loadingBar.style.display = 'none';
-    handleResize();
-  };
-
-  var onFailure = function (e) {
-    alert(e);
-  };
-
-  window.createUnityInstance(canvas, unityConfig, onProgress).then(onSuccess).catch(onFailure);
-  window.addEventListener('resize', handleResize);
-  window.addEventListener('orientationchange', handleResize);
+    loadingBarObserver.disconnect();
+  }).catch(function (error) {
+    alert(error);
+  });
 }
 
 window.addEventListener('load', main, { once: true });
