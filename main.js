@@ -11,6 +11,9 @@ function main() {
   const loadingBarFull = document.querySelector('#unity-progress-bar-full');
   const width = 607;
   const height = 1080;
+  // The bar fills with the engine download, then with the first scene's bundles, which the game
+  // reports (BootScene). This is the engine's share of those bytes.
+  const engineShare = 0.35;
 
   function scaleLoadingBar() {
     const scale = Math.min(body.clientWidth / width, body.clientHeight / height);
@@ -23,16 +26,26 @@ function main() {
   loadingBarObserver.observe(body);
   scaleLoadingBar();
 
-  function onProgress(progress) {
+  function setProgress(progress) {
     const gradient = `linear-gradient(to right, white 0%, ${100 * progress}%, transparent ${100 * progress}%)`;
     loadingBarFull.style.maskImage = gradient;
     loadingBarFull.style.webkitMaskImage = gradient;
   }
 
-  window.createUnityInstance(canvas, unityConfig, onProgress).then(function () {
-    backgroundImage.style.display = 'none';
-    loadingBar.style.display = 'none';
-    loadingBarObserver.disconnect();
+  // Called by the game, which hides the loading screen once its first scene is loaded.
+  window.minigameLoadingScreen = {
+    setBootProgress: function (progress) {
+      setProgress(engineShare + (1 - engineShare) * progress);
+    },
+    hide: function () {
+      backgroundImage.style.display = 'none';
+      loadingBar.style.display = 'none';
+      loadingBarObserver.disconnect();
+    },
+  };
+
+  window.createUnityInstance(canvas, unityConfig, function (progress) {
+    setProgress(engineShare * progress);
   }).catch(function (error) {
     alert(error);
   });
